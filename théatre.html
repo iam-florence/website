@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Florence Vézina — Théâtre</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #fff; font-family: 'DM Mono', monospace; }
+
+    #transition-overlay { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9000; transition: opacity 0.55s ease; }
+    #transition-overlay.fading { opacity: 1; pointer-events: all; }
+
+    .header-bar { position: fixed; top: 0; left: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 22px 36px; z-index: 1000; pointer-events: none; }
+    .header-bar > * { pointer-events: all; }
+    .initiales { font-size: 12px; font-weight: 300; letter-spacing: 3px; color: #111; text-decoration: none; line-height: 1.6; }
+    .initiales .fv-text { display: block; transition: opacity 0.2s; }
+    .initiales:hover .fv-text { opacity: 0.5; }
+    .initiales .sous-titre { display: block; font-size: 11px; font-weight: 300; letter-spacing: 3px; color: #111; margin-top: 3px; }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .menu-item { font-size: 11px; font-weight: 300; letter-spacing: 3px; text-transform: uppercase; color: #111; transition: opacity 0.25s; cursor: pointer; }
+    .menu-item:hover { opacity: 0.45; }
+    .sep { font-size: 11px; color: #111; pointer-events: none; margin: 0 -10px; }
+
+    #dot-nav { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; z-index: 940; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; border: 0.5px solid rgba(17,17,17,0.35); background: #fff; cursor: pointer !important; transition: background 0.3s ease, border-color 0.3s ease; flex-shrink: 0; }
+    .dot.active { background: rgba(17,17,17); border-color: rgba(17,17,17,0.45); }
+    .dot:hover:not(.active) { background: rgba(17,17,17,0.1); }
+
+    #smooth-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+    #smooth-content { will-change: transform; }
+    .snap-section { width: 100%; height: 100vh; position: relative; overflow: hidden; }
+    .project-line { position: relative; display: flex; }
+    figure { margin: 0; }
+    .project-line img { width: 100%; height: auto; display: block; }
+    .text-block p { font-size: 12px; font-weight: 200; letter-spacing: 0.06em; line-height: 1.5; color: #111; margin: 0; }
+    .project, .text-block, .project-footer { transform: translateY(140px); transition: transform 5.0s cubic-bezier(.23,1,.32,1); }
+    .project.visible, .text-block.visible, .project-footer.visible { transform: translateY(0); }
+    .text-block, .project-footer { position: absolute; }
+
+    /* ── OVERLAY ── */
+    #overlay { position: fixed; inset: 0; background: rgba(255,255,255,0); opacity: 0; pointer-events: none; transition: opacity 0.55s ease; z-index: 900; }
+    #overlay.overlay-active { opacity: 1; pointer-events: all; }
+
+    /* ── PANELS ── */
+    .panel { position: fixed; top: 0; right: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.82); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transform: translateX(100%); transition: transform 0.65s cubic-bezier(0.76,0,0.24,1); z-index: 950; pointer-events: none; overflow-y: auto; cursor: pointer; }
+    .panel-open { transform: translateX(0); pointer-events: all; }
+    #smooth-wrapper.blurred-bg { filter: blur(5px); }
+
+    /* ── INFOS PANEL ── */
+    .panel-infos-inner { position: relative; width: 100%; height: 100%; cursor: default; }
+    .infos-text-block { position: absolute; top: 100px; left: 36px; width: 400px; }
+    .infos-bio { font-size: 10.5px; font-weight: 300; line-height: 1.95; color: #333; letter-spacing: 0.04em; }
+    .infos-bio p + p { margin-top: 18px; }
+    .cv-wrapper { position: absolute; top: 280px; left: 750px; display: flex; flex-wrap: wrap; gap: 20px; width: 780px; }
+    .cv-col { width: 350px; display: flex; flex-direction: column; }
+    .cv-section-title { font-size: 10px; font-weight: 400; letter-spacing: 0.22em; color: #111; text-transform: uppercase; margin-bottom: 10px; }
+    .cv-entry { padding-left: 20px; }
+    .cv-entry + .cv-entry { margin-top: 20px; }
+    .cv-entry-text { font-size: 9.8px; font-weight: 300; letter-spacing: 0.06em; line-height: 1.85; color: #333; }
+    .cv-entry-text .cv-date { display: block; margin-bottom: 1px; }
+    .cv-distinction { flex: 0 0 100%; margin-top: 30px; }
+    .infos-photo { position: absolute; bottom: 25px; left: 450px; width: 240px; }
+    .infos-photo img { width: 100%; display: block; filter: grayscale(100%); }
+
+    /* ── INDEX PANEL ── */
+    .panel-index-inner { padding: 100px 36px 80px 36px; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; cursor: default; }
+    .index-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .index-table colgroup col:nth-child(1) { width: 52px; }
+    .index-table colgroup col:nth-child(2) { width: 38%; }
+    .index-table colgroup col:nth-child(3) { width: 110px; }
+    .index-table colgroup col:nth-child(4) { width: 100px; }
+    .index-table colgroup col:nth-child(5) { width: 180px; }
+    .index-table tbody tr { transition: opacity 0.3s ease; cursor: pointer; }
+    .index-table tbody tr:hover { opacity: 0.2; }
+    .index-table tbody td { font-size: 11px; font-weight: 300; letter-spacing: 0.06em; color: #111; padding: 10px 0; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .index-table tbody td:nth-child(1) { font-size: 10px; letter-spacing: 0.1em; }
+    .index-table tbody td:nth-child(2) { text-align: right; padding-right: 24px; }
+    .index-table tbody td:nth-child(3) { font-size: 9.8px; letter-spacing: 0.18em; text-transform: uppercase; text-align: left; }
+    .index-table tbody td:nth-child(4) { font-size: 10px; letter-spacing: 0.10em; text-align: left; padding-right: 28px; }
+    .index-table tbody td:nth-child(5) { text-align: right; white-space: nowrap; }
+
+    /* ── CONTACT PANEL ── */
+    .panel-contact-inner { position: relative; width: 100%; height: 100%; cursor: default; }
+    .contact-intro { position: absolute; top: 68px; left: 36px; width: 300px; padding-top: 14px; }
+    .contact-intro p { font-size: 10.5px; font-weight: 300; line-height: 1.95; letter-spacing: 0.04em; color: #333; }
+    .contact-info-block { position: absolute; left: 800px; top: 400px; display: flex; flex-direction: column; gap: 4px; }
+    .contact-line { font-size: 11px; font-weight: 300; letter-spacing: 0.08em; color: #111; line-height: 1.9; }
+    .contact-line a { color: #111; text-decoration: none; }
+    .contact-line-offset { margin-top: 18px; padding-left: 40px; }
+    .contact-line-offset + .contact-line-offset { margin-top: 0; }
+    .contact-line a:hover { opacity: 0.3; }
+  </style>
+</head>
+<body id="top">
+  <div id="transition-overlay"></div>
+  <header class="header-bar">
+    <a class="initiales" href="Index.html" id="back-link">
+      <span class="fv-text">FV</span>
+      <span class="sous-titre">Théâtre</span>
+    </a>
+    <nav class="nav-links">
+      <span class="menu-item" onclick="openPanel('infos-panel')">Infos</span><span class="sep">,</span>
+      <span class="menu-item" onclick="openPanel('index-panel')">Index</span><span class="sep">,</span>
+      <span class="menu-item" onclick="openPanel('contact-panel')">Contact</span>
+    </nav>
+  </header>
+
+  <nav id="dot-nav"></nav>
+
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:150px; align-items:flex-start;">
+          <figure class="project" style="margin-left:120px; width:400px;"><img src="images-théâtre/collage2.png"></figure>
+          <div class="text-block" style="position:relative; top:auto; margin-left:300px; width:420px; text-align:justify; transform:translateY(140px);">
+            <p>Le premier livret rassemble les fondements historiques et urbanistiques du projet d'Écochard, qui cherchait à répondre à l'exode rural et au surpeuplement en proposant une organisation urbaine pensée pour le plus grand nombre. Le deuxième livret explore les expérimentations architecturales menées par l'ATBAT‑Afrique, où les références vernaculaires marocaines et tunisiennes nourrissent une réinterprétation régionale du modernisme, attentive aux modes d'habiter et aux traditions locales. Le troisième livret met en lumière l'architecture évolutive qui en découle : une ville transformée par ses habitants, où les logements se modifient, s'étendent et se réinventent au fil du temps, révélant la capacité des occupants à adapter leur cadre de vie selon leurs besoins.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:200px; align-items:flex-start;">
+          <figure class="project" style="margin-left:470px; width:560px;"><img src="images-théâtre/colonne.png"></figure>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:300px; align-items:flex-start;">
+          <figure class="project" style="margin-left:180px; width:1120px;"><img src="images-théâtre/coupe01.png"></figure>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:160px; align-items:flex-start;">
+          <figure class="project" style="margin-left:500px; width:195px;"><img src="images-théâtre/1.png"></figure>
+          <figure class="project" style="margin-left:5px; width:200px;"><img src="images-théâtre/3.png"></figure>
+          <figure class="project" style="margin-left:5px; width:200px;"><img src="images-théâtre/2.png"></figure>
+        </div>
+        <div class="project-line" style="margin-top:20px; align-items:flex-start;">
+          <figure class="project" style="margin-left:250px; width:200px;"><img src="images-théâtre/4.png"></figure>
+          <figure class="project" style="margin-left:5px; width:250px;"><img src="images-théâtre/5.png"></figure>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:300px; align-items:flex-start;">
+          <figure class="project" style="margin-left:180px; width:1120px;"><img src="images-théâtre/coupe02.png"></figure>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-line" style="margin-top:300px; align-items:flex-start;">
+          <figure class="project" style="margin-left:580px; width:700px;"><img src="images-théâtre/collage1.png"></figure>
+        </div>
+      </section>
+
+      <section class="snap-section">
+        <div class="project-footer" style="left:50%; transform:translateX(-50%); width:auto;">
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:10px; font-weight:100; letter-spacing:0.04em; color:#111; line-height:1.9;">
+            <div style="display:flex; gap:30px; align-items:flex-start;">
+              <span style="text-align:right; white-space:nowrap; width:110px; flex-shrink:0;">Date :</span>
+              <span class="footer-val">Automne 2025</span>
+            </div>
+            <div style="display:flex; gap:30px; align-items:flex-start;">
+              <span style="text-align:right; white-space:nowrap; width:110px; flex-shrink:0;">Localisation :</span>
+              <span class="footer-val">Bruxelles, Belgique</span>
+            </div>
+            <div style="display:flex; gap:30px; align-items:flex-start;">
+              <span style="text-align:right; white-space:nowrap; width:110px; flex-shrink:0;">Réalisation :</span>
+              <span class="footer-val">Studio modernités parallèles de Bruxelles|supervisé par Edouard Ropars et Yves Belorgey|École Nationale Supérieure d'architectire de Paris-Malaquais</span>
+            </div>
+            <div style="display:flex; gap:30px; align-items:flex-start;">
+              <span style="text-align:right; white-space:nowrap; width:110px; flex-shrink:0;">Collaboration :</span>
+              <span class="footer-val">Baptiste Bourven</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+  <script>
+  document.querySelectorAll('.project-footer').forEach(el => {
+    el.style.top = ((window.innerHeight - el.offsetHeight) / 2) + 'px';
+  });
+
+  document.getElementById('back-link').addEventListener('click', function(e) {
+    e.preventDefault();
+    const href = this.getAttribute('href');
+    document.querySelectorAll('.project, .text-block, .project-footer').forEach(el => {
+      el.style.transition = 'opacity 0.45s ease';
+      el.style.opacity = '0';
+    });
+    setTimeout(() => {
+      document.getElementById('transition-overlay').classList.add('fading');
+      setTimeout(() => { window.location.href = href; }, 560);
+    }, 450);
+  });
+
+  const content = document.getElementById('smooth-content');
+  const sections = Array.from(document.querySelectorAll('.snap-section'));
+  const total = sections.length;
+  const H = window.innerHeight;
+  let currentY = 0, targetY = 0, currentSection = 0;
+
+  const dotNav = document.getElementById('dot-nav');
+  const dots = sections.map((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.addEventListener('click', () => goToSection(i));
+    dotNav.appendChild(d);
+    return d;
+  });
+
+  function updateDots(idx) { dots.forEach((d, i) => d.classList.toggle('active', i === idx)); }
+
+  function goToSection(idx) {
+    idx = Math.max(0, Math.min(total - 1, idx));
+    currentSection = idx; targetY = idx * H;
+    updateDots(idx);
+    sections[idx].querySelectorAll('.project, .text-block, .project-footer').forEach(el => el.classList.add('visible'));
+  }
+
+  let wheelCooldown = false;
+  window.addEventListener('wheel', e => {
+    if (wheelCooldown) return; wheelCooldown = true;
+    setTimeout(() => { wheelCooldown = false; }, 1600);
+    goToSection(currentSection + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: true });
+
+  let touchStartY = 0;
+  window.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchend', e => {
+    const dy = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(dy) > 40) goToSection(currentSection + (dy > 0 ? 1 : -1));
+  }, { passive: true });
+
+  const ease = 0.035;
+  (function update() {
+    currentY += (targetY - currentY) * ease;
+    if (Math.abs(targetY - currentY) < 0.05) currentY = targetY;
+    content.style.transform = `translateY(${-currentY}px)`;
+    requestAnimationFrame(update);
+  })();
+
+  goToSection(0);
+
+  document.querySelectorAll('.footer-val').forEach(span => {
+    if (span.textContent.includes('|'))
+      span.innerHTML = span.textContent.split('|').join('<br>');
+  });
+
+  // ── PANELS ──
+  function navigateTo(href) {
+    const ov = document.getElementById('transition-overlay');
+    ov.classList.add('fading');
+    setTimeout(() => { window.location.href = href; }, 560);
+  }
+  function openPanel(id) {
+    const panel = document.getElementById(id);
+    if (panel.classList.contains('panel-open')) { closePanels(); return; }
+    document.getElementById('smooth-wrapper').classList.add('blurred-bg');
+    document.getElementById('overlay').classList.add('overlay-active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('panel-open'));
+    panel.classList.add('panel-open');
+  }
+  function closePanels() {
+    document.getElementById('smooth-wrapper').classList.remove('blurred-bg');
+    document.getElementById('overlay').classList.remove('overlay-active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('panel-open'));
+  }
+  function handlePanelClick(event, panelId) { closePanels(); }
+  document.getElementById('overlay').addEventListener('click', closePanels);
+  </script>
+
+  <div id="overlay"></div>
+
+  <!-- INFOS PANEL -->
+  <div id="infos-panel" class="panel" onclick="handlePanelClick(event, 'infos-panel')">
+    <div class="panel-infos-inner">
+      <div class="infos-text-block">
+        <div class="infos-bio">
+          <p>Étudiante en architecture. Mon approche s'appuie sur une réflexion sensible, où chaque nouveau projet devient une opportunité d'apprendre et perfectionner mes aptitudes</p>
+          <p>Depuis le début de mon parcours au baccalauréat, j'ai développé une méthodologie de travail qui combine la recherche et l'expérimentation. J'accorde une attention particulière à la compréhension du contexte bâti et les ressources du territoire, afin de proposer des réponses architecturales à la fois pertinentes et innovantes pour nos enjeux contemporains.</p>
+          <p>Ce portfolio rassemble une sélection de projets académiques, reflétant l'évolution de ma pensée. On y retrouve des explorations à différentes échelles, allant de l'objet architectural à des réflexions urbaines plus larges. Chaque projet témoigne de mon évolution en tant qu'architecte.</p>
+        </div>
+      </div>
+      <div class="infos-photo">
+        <img src="photo perso/photo_flo.png" alt="Portrait de Florence Vézina">
+      </div>
+      <div class="cv-wrapper">
+        <div class="cv-col cv-col-1">
+          <div class="cv-section-title">Éducation</div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">septembre 2023 – mai 2026</span>
+            École d'architecture de l'Université Laval<br>
+            échange international septembre 2025 – juin 2026<br>
+            École Nationale Supérieure d'architecture de Paris-Malaquais<br>
+            Baccalauréat en architecture
+          </div></div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">septembre 2021 – mai 2023</span>
+            Collégial Internationale Sainte-Anne<br>
+            Diplôme d'étude collégial en sciences de la nature, programme bilingue
+          </div></div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">septembre 2015 – juin 2020</span>
+            Collège Français de Longueuil<br>
+            Diplôme d'étude secondaire<br>
+            programme sport-étude natation
+          </div></div>
+        </div>
+        <div class="cv-col cv-col-2">
+          <div class="cv-section-title">Expériences</div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">mai 2025 – août 2025</span>
+            Dumont Nickel, Montréal<br>
+            assistante administrative
+          </div></div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">juin 2024 – mai 2025</span>
+            Darlington par Riverstone, Québec<br>
+            Vendeuse
+          </div></div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            <span class="cv-date">avril 2023 – août 2023</span>
+            Barkerville Gold Mines, Wells, BC<br>
+            aide technicienne en environnement
+          </div></div>
+        </div>
+        <div class="cv-distinction">
+          <div class="cv-section-title">Distinction</div>
+          <div class="cv-entry"><div class="cv-entry-text">
+            [2018 – 2019] Nommée à trois reprises la meilleure nageuse du Québec dans ma catégorie d'âge par la FNQ<br>
+            [2017 – 2018] Identifiée comme nageuse Élite par la FNQ<br>
+            [2017] Participation dans l'équipe québécoise des Jeux du Canada à Winnipeg<br>
+            [2016] Participation aux Jeux du Québec
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDEX PANEL -->
+  <div id="index-panel" class="panel" onclick="handlePanelClick(event, 'index-panel')">
+    <div class="panel-index-inner">
+      <table class="index-table">
+        <colgroup><col><col><col><col><col></colgroup>
+        <tbody>
+          <tr onclick="event.stopPropagation(); navigateTo('bandafassi.html')">
+            <td>006</td><td>Centre communautaire et école de Bandafassi</td><td>Architecture</td><td>Bandafassi, Sénégal</td><td>2025</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('baillargée.html')">
+            <td>004</td><td>Maison Baillargée réinventée</td><td></td><td>Québec, Québec</td><td>2024</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('atelier.html')">
+            <td>008</td><td>Atelier artiste, le Bunker</td><td></td><td>Tadoussac, Québec</td><td>2026</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('théatre.html')">
+            <td>007</td><td>Théâtre</td><td></td><td>Bruxelles, Belgique</td><td>2025</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('toilette.html')">
+            <td>005</td><td>À vos risques et périls !</td><td></td><td></td><td>2025</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('bois.html')">
+            <td>001</td><td>Assemblage de bois</td><td>Maquette</td><td>Île d'Orléans, Québec</td><td>2024</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('biosourcé.html')">
+            <td>002</td><td>Biosourcé</td><td></td><td></td><td>2024</td>
+          </tr>
+          <tr onclick="event.stopPropagation(); navigateTo('livre-artiste.html')">
+            <td>003</td><td>Livre artiste, les Carrières centrales de Casablanca</td><td>Livre</td><td></td><td>2024</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONTACT PANEL -->
+  <div id="contact-panel" class="panel" onclick="handlePanelClick(event, 'contact-panel')">
+    <div class="panel-contact-inner">
+      <div class="contact-intro"><p></p></div>
+      <div class="contact-info-block">
+        <div class="contact-line">Florence Vézina</div>
+        <div class="contact-line">Candidate à la profession d'architecte</div>
+        <div class="contact-line">B. Sc. Arch</div>
+        <div class="contact-line contact-line-offset">
+          <a href="mailto:florenceveina@gmail.com" onclick="event.stopPropagation()">florenceveina@gmail.com</a>
+        </div>
+        <div class="contact-line contact-line-offset" onclick="event.stopPropagation()">+1 438-498-5368</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

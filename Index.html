@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Florence Vézina - Architecture</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/1600/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23385971'/></svg>">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+    body {
+      width: 100%;
+      background: #ffffff;
+      font-family: 'DM Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    .header-bar {
+      position: fixed; top: 0; left: 0; width: 100%;
+      height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 36px;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    .header-bar > * { pointer-events: all; }
+
+    .initiales {
+      font-size: 12px; font-weight: 300; letter-spacing: 3px;
+      color: #111; text-decoration: none; line-height: 1.6;
+      opacity: 1; transition: opacity 0.3s;
+    }
+    .initiales .sous-titre { display: block; font-size: 11px; letter-spacing: 2px; color: #111; margin-top: 2px; }
+    .initiales:hover { opacity: 0.25; }
+
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .menu-item {
+      font-size: 11px; font-weight: 300; letter-spacing: 3px;
+      text-transform: uppercase; color: #111;
+      opacity: 1; transition: opacity 0.3s;
+      cursor: pointer;
+    }
+    .menu-item:hover { opacity: 0.25; }
+
+    .panel-active-nav .menu-item            { opacity: 1; }
+    .panel-active-nav .menu-item:hover      { opacity: 0.25; }
+    .panel-active-nav .menu-item.nav-active { opacity: 0.25; }
+    .panel-active-nav .initiales            { opacity: 1; }
+    .panel-active-nav .initiales:hover      { opacity: 0.25; }
+
+    .sep { font-size: 11px; color: #111; pointer-events: none; margin: 0 -10px; opacity: 1; transition: opacity 0.3s; }
+
+    /* ── TRANSITION OVERLAY ── */
+    #transition-overlay {
+      position: fixed; inset: 0;
+      background: #ffffff;
+      opacity: 0; pointer-events: none;
+      z-index: 9000; transition: opacity 0.55s ease;
+    }
+    #transition-overlay.fading { opacity: 1; pointer-events: all; }
+
+    /* ── BLUR OVERLAY ── */
+    #overlay {
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,0);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.55s ease;
+      z-index: 900;
+    }
+    #overlay.overlay-active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ── PANELS ── */
+    .panel {
+      position: fixed;
+      top: 0; right: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transform: translateX(100%);
+      transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1);
+      z-index: 950;
+      pointer-events: none;
+      overflow-y: auto;
+      cursor: pointer;
+    }
+    .panel-open {
+      transform: translateX(0);
+      pointer-events: all;
+    }
+
+    /* ── INFOS PANEL LAYOUT ── */
+    .panel-infos-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    .infos-text-block {
+      position: absolute;
+      top: 78px;
+      left: 36px;
+      width: 400px;
+    }
+
+    .infos-bio {
+      font-size: 10.5px;
+      font-weight: 300;
+      line-height: 1.95;
+      color: #333;
+      letter-spacing: 0.04em;
+    }
+    .infos-bio p + p { margin-top: 18px; }
+
+    /* ── CV COLONNES ── */
+    .cv-wrapper {
+      position: absolute;
+      top: 280px;
+      left: 750px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      width: 780px; /* 350 + 80 + 350 */
+    }
+
+    .cv-col {
+      width: 350px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cv-col-2 {
+      padding-top: 0px;
+    }
+
+    .cv-section-title {
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      color: #111;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .cv-entry {
+      padding-left: 20px;
+    }
+
+    .cv-entry + .cv-entry {
+      margin-top: 100px;
+    }
+
+    .cv-entry-text {
+      font-size: 9.8px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      line-height: 1.85;
+      color: #333;
+    }
+
+    .cv-entry-text .cv-date {
+      display: block;
+      margin-bottom: 1px;
+    }
+
+    .cv-entry-text .cv-tasks {
+      margin-top: 3px;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .cv-entry-text .cv-tasks li::before {
+      content: "— ";
+      opacity: 0.5;
+    }
+
+    /* ── DISTINCTION ── */
+    .cv-distinction {
+      flex: 0 0 100%;
+      margin-top: 30px;
+    }
+
+    .infos-photo {
+      position: absolute;
+      bottom: 25px;
+      left: 450px;
+      width: 240px;
+    }
+    .infos-photo img {
+      width: 100%;
+      display: block;
+      filter: grayscale(100%);
+    }
+
+    /* ── INDEX PANEL ── */
+    .panel-index-inner {
+      padding: 100px 36px 80px 36px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      cursor: default;
+    }
+
+    /* ── INDEX TABLE ── */
+    .index-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .index-table colgroup col:nth-child(1) { width: 52px; }
+    .index-table colgroup col:nth-child(2) { width: 38%; }
+    .index-table colgroup col:nth-child(3) { width: 110px; }
+    .index-table colgroup col:nth-child(4) { width: 100px; }
+    .index-table colgroup col:nth-child(5) { width: 180px; }
+
+    .index-table tbody tr {
+      transition: opacity 0.3s ease;
+      cursor: pointer;
+    }
+    .index-table tbody tr:hover { opacity: 0.2; }
+
+    .index-table tbody td {
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: #111;
+      padding: 10px 0;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .index-table tbody td:nth-child(1) {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+    .index-table tbody td:nth-child(2) {
+      text-align: right;
+      padding-right: 24px;
+    }
+    .index-table tbody td:nth-child(3) {
+      font-size: 9.8px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+    .index-table tbody td:nth-child(4) {
+      font-size: 10px;
+      letter-spacing: 0.10em;
+      text-align: left;
+      padding-right: 28px;
+    }
+    .index-table tbody td:nth-child(5) {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* ── GENERIC PANEL CONTENT ── */
+    .panel-content {
+      padding: 120px 160px 80px 160px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .panel-content p {
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      line-height: 2;
+      color: #333;
+    }
+
+    /* ── CONTACT PANEL ── */
+    .panel-contact-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    .contact-intro {
+      position: absolute;
+      top: 68px;
+      left: 36px;
+      width: 300px;
+      padding-top: 14px;
+    }
+    .contact-intro p {
+      font-size: 10.5px;
+      font-weight: 300;
+      line-height: 1.95;
+      letter-spacing: 0.04em;
+      color: #333;
+    }
+
+    .contact-info-block {
+      position: absolute;
+      left: 800px;
+      top: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .contact-line {
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: #111;
+      line-height: 1.9;
+    }
+
+    .contact-line a {
+      color: #111;
+      text-decoration: none;
+    }
+
+    .contact-line-offset {
+      margin-top: 18px;
+      padding-left: 40px;
+    }
+    .contact-line-offset + .contact-line-offset {
+      margin-top: 0;
+      text-decoration-color: #111;
+    }
+
+    .contact-link-underline:hover,
+    .contact-line a:hover {
+      opacity: 0.3;
+    }
+
+    /* ── SMOOTH SCROLL WRAPPER ── */
+    #smooth-wrapper {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+    #smooth-content { will-change: transform; }
+
+    #canvas {
+      position: relative;
+      width: 100%;
+      height: 1680px;
+    }
+
+    #smooth-wrapper { transition: filter 0.55s ease; }
+    #smooth-wrapper.blurred-bg { filter: blur(5px); }
+
+    /* ── IMAGES ── */
+    .float-item {
+      position: absolute;
+      user-select: none;
+      -webkit-user-select: none;
+      opacity: 0;
+    }
+    .float-item.dragging { transition: none !important; }
+
+    .float-item img {
+      display: block;
+      pointer-events: none;
+      filter: grayscale(15%);
+    }
+
+    .float-item { transition: filter 0.45s ease, opacity 0.45s ease; }
+
+    .float-item.blurred {
+      filter: blur(6px) grayscale(35%);
+      opacity: 0.22;
+    }
+
+    #info-panel {
+      position: fixed;
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    #info-panel.visible { opacity: 1; }
+
+    #info-top { display: flex; flex-direction: column; gap: 5px; }
+
+    #info-title {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: #111;
+      font-weight: 300;
+      white-space: normal;
+      line-height: 1.8;
+    }
+
+    #info-link {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: #111;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      text-decoration: none;
+      pointer-events: all;
+    }
+    #info-link:hover { opacity: 1 !important; }
+
+  </style>
+</head>
+<body>
+
+  <div id="transition-overlay"></div>
+
+  <header class="header-bar">
+    <a class="initiales" href="#" onclick="reloadWithTransition(event)">
+      <span>FV</span>
+    </a>
+    <nav class="nav-links">
+      <span class="menu-item" onclick="openPanel('infos-panel')">Infos</span>
+      <span class="sep">,</span>
+      <span class="menu-item" onclick="openPanel('index-panel')">Index</span>
+      <span class="sep">,</span>
+      <span class="menu-item" onclick="openPanel('contact-panel')">Contact</span>
+    </nav>
+  </header>
+
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+      <div id="canvas"></div>
+    </div>
+  </div>
+
+  <div id="info-panel">
+    <div id="info-top">
+      <div id="info-title"></div>
+    </div>
+    <a id="info-link" href="#">→ voir le projet</a>
+  </div>
+
+  <div id="overlay"></div>
+
+  <!-- INFOS PANEL -->
+  <div id="infos-panel" class="panel" onclick="handlePanelClick(event, 'infos-panel')">
+    <div class="panel-infos-inner">
+      <div class="infos-text-block">
+        <div class="infos-bio">
+          <p>Étudiante en architecture. Mon approche s’appuie sur une réflexion sensible, où chaque nouveau projet devient une opportunité d'apprendre et perfectionner mes aptitudes</p>
+          <p>Depuis le début de mon parcours au baccalauréat, j’ai développé une méthodologie de travail qui combine la recherche et l'expérimentation. J’accorde une attention particulière à la compréhension du contexte bâti et les ressources du territoire, afin de proposer des réponses architecturales à la fois pertinentes et innovantes pour nos enjeux contemporains.</p>
+          <p>Ce portfolio rassemble une sélection de projets académiques, reflétant l’évolution de ma pensée. On y retrouve des explorations à différentes échelles, allant de l’objet architectural à des réflexions urbaines plus larges. Chaque projet témoigne de mon évolution en tant qu'architecte.</p>
+        </div>
+      </div>
+      <div class="infos-photo">
+        <img src="photo perso\photo_flo.png" alt="Portrait de Florence Vézina">
+      </div>
+
+      <!-- CV -->
+      <div class="cv-wrapper">
+
+        <!-- COLONNE 1 : ÉDUCATION -->
+        <div class="cv-col cv-col-1">
+          <div class="cv-section-title">Éducation</div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">septembre 2023 – mai 2026</span>
+              École d'architecture de l'Université Laval<br>
+              échange international septembre 2025 – juin 2026<br>
+              École Nationale Supérieure d'architecture de Paris-Malaquais<br>
+              Baccalauréat en architecture
+            </div>
+          </div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">septembre 2021 – mai 2023</span>
+              Collégial Internationale Sainte-Anne<br>
+              Diplôme d'étude collégial en sciences de la nature, programme bilingue
+            </div>
+          </div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">septembre 2015 – juin 2020</span>
+              Collège Français de Longueuil<br>
+              Diplôme d'étude secondaire<br>
+              programme sport-étude natation
+            </div>
+          </div>
+        </div>
+
+        <!-- COLONNE 2 : EXPÉRIENCES -->
+        <div class="cv-col cv-col-2">
+          <div class="cv-section-title">Expériences</div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">mai 2025 – août 2025</span>
+              Dumont Nickel, Montréal<br>
+              assistante administrative
+            </div>
+          </div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">juin 2024 – mai 2025</span>
+              Darlington par Riverstone, Québec<br>
+              Vendeuse
+            </div>
+          </div>
+
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              <span class="cv-date">avril 2023 – août 2023</span>
+              Barkerville Gold Mines, Wells, BC<br>
+              aide technicienne en environnement
+            </div>
+          </div>
+        </div>
+
+        <!-- DISTINCTIONS : pleine largeur, 30px sous les colonnes -->
+        <div class="cv-distinction">
+          <div class="cv-section-title">Distinction</div>
+          <div class="cv-entry">
+            <div class="cv-entry-text">
+              [2018 – 2019] Nommée à trois reprises la meilleure nageuse du Québec dans ma catégorie d'âge par la FNQ<br>
+              [2017 – 2018] Identifiée comme nageuse Élite par la FNQ<br>
+              [2017] Participation dans l'équipe québécoise des Jeux du Canada à Winnipeg<br>
+              [2016] Participation aux Jeux du Québec
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- INDEX PANEL -->
+  <div id="index-panel" class="panel" onclick="handlePanelClick(event, 'index-panel')">
+    <div class="panel-index-inner">
+      <table class="index-table">
+        <colgroup>
+          <col><col><col><col><col>
+        </colgroup>
+        <tbody>
+
+          <tr onclick="event.stopPropagation(); navigateTo('bandafassi.html')">
+            <td>006</td>
+            <td>Centre communautaire et école de Bandafassi</td>
+            <td>Architecture</td>
+            <td>Bandafassi, Sénégal</td>
+            <td>2025</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('baillargée.html')">
+            <td>004</td>
+            <td>Maison Baillargée réinventée</td>
+            <td></td>
+            <td>Québec, Québec</td>
+            <td>2024</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('atelier.html')">
+            <td>008</td>
+            <td>Atelier artiste, le Bunker</td>
+            <td></td>
+            <td>Tadoussac, Québec</td>
+            <td>2026</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('théatre.html')">
+            <td>007</td>
+            <td>Théâtre</td>
+            <td></td>
+            <td>Bruxelles, Belgique</td>
+            <td>2025</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('toilette.html')">
+            <td>005</td>
+            <td>À vos risques et périls !</td>
+            <td></td>
+            <td></td>
+            <td>2025</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('bois.html')">
+            <td>001</td>
+            <td>Assemblage de bois</td>
+            <td>Maquette</td>
+            <td>Île d'Orléans, Québec</td>
+            <td>2024</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('biosourcé.html')">
+            <td>002</td>
+            <td>Biosourcé</td>
+            <td></td>
+            <td></td>
+            <td>2024</td>
+          </tr>
+
+          <tr onclick="event.stopPropagation(); navigateTo('livre-artiste.html')">
+            <td>003</td>
+            <td>Livre artiste, les Carrières centrales de Casablanca</td>
+            <td>Livre</td>
+            <td></td>
+            <td>2024</td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONTACT PANEL -->
+  <div id="contact-panel" class="panel" onclick="handlePanelClick(event, 'contact-panel')">
+    <div class="panel-contact-inner">
+
+      <div class="contact-intro">
+        <p></p>
+      </div>
+
+      <div class="contact-info-block">
+        <div class="contact-line">Florence Vézina</div>
+        <div class="contact-line">Candidate à la profession d'architecte</div>
+        <div class="contact-line">B. Sc. Arch</div>
+        <div class="contact-line contact-line-offset"><a href="mailto:florenceveina@gmail.com" style="text-decoration:none;" onclick="event.stopPropagation()">florenceveina@gmail.com</a></div>
+        <div class="contact-line contact-line-offset" onclick="event.stopPropagation()">+1 438-498-5368</div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+  const GAP = 30;
+
+  const projects = [
+    { title: 'CENTRE COMMUNAUTAIRE|ET ÉCOLE DE BANDAFASSI',      href: 'bandafassi.html',    img: 'image/bandafassi.png',           x: 980, y: 120,  w: 320 },
+    { title: 'ASSEMBLAGE DE BOIS',            href: 'bois.html',          gif: ['images-bois/site1.png','images-bois/site2.jpg','images-bois/site3.jpg'], bw: true, interval: 1200, x: 120, y: 200, w: 240 },
+    { title: 'À VOS RISQUES ET PÉRILS!', href: 'toilette.html',      img: 'image/toilette.jpg',             x: 250,  y: 320,  w: 280 },
+    { title: 'BIOSOURCÉ',       href: 'biosourcé.html',     img: 'image/bio.jpg',                  x: 100,  y: 920,  w: 280, bw: true },
+    { title: 'MAISON BAILLARGÉE RÉINVENTÉE',      href: 'baillargée.html',    gif: ['images-baillargé/étage-rdc.png','images-baillargé/étage-logement.png','images-baillargé/étage-toiture.png'], x: 700, y: 680, w: 300 },
+    { title: 'ATELIER ARTISTE|LE BUNKER', href: 'atelier.html',       img: 'images-atelier/vue-chambre.png', x: 980,  y: 1100, w: 360 },
+    { title: 'THÉÂTRE',         href: 'théatre.html',       img: 'image/théatre.png',              x: 860,  y: 1070, w: 180 },
+    { title: 'LIVRE ARTISTE|LES CARRIÈRES CENTRALES|DE CASABLANCA',   href: 'livre-artiste.html', gif: ['images-livre/croissance1.png','images-livre/croissance2.png','images-livre/croissance3.png'], bw:true, interval: 1200, x: 280,  y: 1330, w: 250 },
+  ];
+
+  const canvas        = document.getElementById('canvas');
+  const transOv       = document.getElementById('transition-overlay');
+  const infoPanel     = document.getElementById('info-panel');
+  const infoTitle     = document.getElementById('info-title');
+  const infoLink      = document.getElementById('info-link');
+  const smoothWrapper = document.getElementById('smooth-wrapper');
+
+  let selectedItem = null;
+  let originalPos  = {};
+  let topZ = 20;
+  let textTimer = null;
+  let linkTimer = null;
+  let twTimer   = null;
+
+  function navigateTo(href) {
+    transOv.classList.add('fading');
+    setTimeout(() => { window.location.href = href; }, 560);
+  }
+
+  function reloadWithTransition(e) {
+    e.preventDefault();
+    closePanels();
+    canvas.querySelectorAll('.float-item').forEach(item => {
+      item.style.transition = 'opacity 0.45s ease';
+      item.style.opacity = '0';
+    });
+    infoPanel.style.opacity = '0';
+    setTimeout(() => {
+      transOv.classList.add('fading');
+      setTimeout(() => { window.location.reload(); }, 560);
+    }, 450);
+  }
+
+  function runTypewriter(parts, onDone) {
+    infoTitle.innerHTML = '';
+    let pi = 0, ci = 0;
+    function tick() {
+      ci++;
+      let html = '';
+      for (let i = 0; i < pi; i++) html += parts[i] + '<br>';
+      html += parts[pi].slice(0, ci);
+      infoTitle.innerHTML = html;
+      if (ci < parts[pi].length) {
+        twTimer = setTimeout(tick, 42);
+      } else if (pi < parts.length - 1) {
+        pi++; ci = 0;
+        twTimer = setTimeout(tick, 42);
+      } else {
+        if (onDone) onDone();
+      }
+    }
+    tick();
+  }
+
+  function placeItems() {
+    projects.forEach((p, i) => {
+      const item = document.createElement('div');
+      item.className     = 'float-item';
+      item.style.left    = p.x + 'px';
+      item.style.top     = p.y + 'px';
+      item.style.zIndex  = 10 + i;
+      item.style.opacity = '0';
+      item.dataset.href  = p.href;
+      item.dataset.title = p.title;
+      item.dataset.index = i;
+
+      if (p.gif) {
+        const wrap = document.createElement('div');
+        wrap.style.position = 'relative';
+        wrap.style.width    = p.w + 'px';
+        p.gif.forEach((src, gi) => {
+          const gi_img = document.createElement('img');
+          gi_img.src              = src;
+          gi_img.style.width      = '100%';
+          gi_img.style.display    = 'block';
+          gi_img.draggable        = false;
+          gi_img.style.transition = 'opacity 0s';
+          if (p.bw) gi_img.style.filter = 'grayscale(100%)';
+          if (gi === 0) {
+            gi_img.style.position = 'relative';
+            gi_img.style.opacity  = '1';
+          } else {
+            gi_img.style.position = 'absolute';
+            gi_img.style.top      = '0';
+            gi_img.style.left     = '0';
+            gi_img.style.opacity  = '0';
+          }
+          wrap.appendChild(gi_img);
+        });
+        let gifIdx = 0;
+        setInterval(() => {
+          const imgs = wrap.querySelectorAll('img');
+          imgs.forEach((im, idx) => im.style.opacity = idx === gifIdx ? 1 : 0);
+          gifIdx = (gifIdx + 1) % imgs.length;
+        }, p.interval || 680);
+        item.appendChild(wrap);
+      } else {
+        const img = document.createElement('img');
+        img.src         = p.img;
+        img.alt         = p.title;
+        img.style.width = p.w + 'px';
+        if (p.bw) img.style.filter = 'grayscale(100%)';
+        img.draggable   = false;
+        item.appendChild(img);
+      }
+
+      canvas.appendChild(item);
+      originalPos[i] = { x: p.x, y: p.y };
+      makeDraggable(item);
+    });
+
+    const items = canvas.querySelectorAll('.float-item');
+    items.forEach((item, i) => {
+      setTimeout(() => {
+        item.style.transition = 'opacity 0.7s ease, filter 0.45s ease';
+        item.style.opacity = '1';
+      }, 80 + i * 60);
+    });
+  }
+
+  function updateInfoPanel(el) {
+    const rect = el.getBoundingClientRect();
+    const img  = el.querySelector('img');
+    infoPanel.style.left      = (rect.left + img.offsetWidth + GAP) + 'px';
+    infoPanel.style.top       = rect.top + 'px';
+    infoPanel.style.height    = img.offsetHeight + 'px';
+    infoPanel.style.transform = 'none';
+  }
+
+  function selectItem(el) {
+    if (selectedItem && selectedItem !== el) deselectItem(selectedItem);
+    selectedItem = el;
+    el.style.zIndex = ++topZ;
+    canvas.querySelectorAll('.float-item').forEach(item => {
+      if (item !== el) item.classList.add('blurred');
+    });
+    updateInfoPanel(el);
+    clearTimeout(textTimer);
+    clearTimeout(linkTimer);
+    clearTimeout(twTimer);
+    infoLink.style.opacity = '0';
+    textTimer = setTimeout(() => {
+      const parts = el.dataset.title.split('|');
+      infoLink.href = el.dataset.href;
+      infoPanel.classList.add('visible');
+      runTypewriter(parts, () => {
+        linkTimer = setTimeout(() => {
+          infoLink.style.opacity = '0.5';
+        }, 400);
+      });
+    }, 80);
+  }
+
+  function deselectItem(el) {
+    if (!el) return;
+    clearTimeout(textTimer);
+    clearTimeout(linkTimer);
+    clearTimeout(twTimer);
+    infoLink.style.opacity = '0';
+    infoTitle.innerHTML = '';
+    canvas.querySelectorAll('.float-item').forEach(item => item.classList.remove('blurred'));
+    infoPanel.classList.remove('visible');
+    selectedItem = null;
+  }
+
+  function makeDraggable(el) {
+    let startX, startY, startL, startT;
+    let active = false, moved = false;
+
+    el.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      active = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      startL = parseInt(el.style.left);
+      startT = parseInt(el.style.top);
+      el.style.zIndex = ++topZ;
+      el.classList.add('dragging');
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!active) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      el.style.left = (startL + dx) + 'px';
+      el.style.top  = (startT + dy) + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!active) return;
+      active = false;
+      el.classList.remove('dragging');
+      if (!moved) {
+        if (selectedItem === el) deselectItem(el);
+        else selectItem(el);
+      } else {
+        originalPos[el.dataset.index] = {
+          x: parseInt(el.style.left),
+          y: parseInt(el.style.top)
+        };
+        if (selectedItem === el) updateInfoPanel(el);
+      }
+    });
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    if (e.target === canvas && selectedItem) deselectItem(selectedItem);
+  });
+
+  placeItems();
+
+  const smoothContent = document.getElementById('smooth-content');
+  let targetY = 0, currentY = 0;
+  const EASE     = 0.07;
+  const CANVAS_H = 1680;
+
+  function maxScroll() { return Math.max(0, CANVAS_H - window.innerHeight); }
+
+  window.addEventListener('wheel', e => {
+    e.preventDefault();
+    targetY = Math.max(0, Math.min(maxScroll(), targetY + e.deltaY * 0.8));
+  }, { passive: false });
+
+  let touchStartY = 0;
+  window.addEventListener('touchstart', e => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const dy = touchStartY - e.touches[0].clientY;
+    touchStartY = e.touches[0].clientY;
+    targetY = Math.max(0, Math.min(maxScroll(), targetY + dy));
+  }, { passive: false });
+
+  (function smoothLoop() {
+    currentY += (targetY - currentY) * EASE;
+    if (Math.abs(targetY - currentY) < 0.05) currentY = targetY;
+    smoothContent.style.transform = `translateY(${-currentY}px)`;
+    if (selectedItem) updateInfoPanel(selectedItem);
+    requestAnimationFrame(smoothLoop);
+  })();
+
+  infoLink.addEventListener('click', e => {
+    e.preventDefault();
+    const href = infoLink.href;
+    canvas.querySelectorAll('.float-item').forEach(item => {
+      if (item !== selectedItem) {
+        item.style.transition = 'opacity 0.4s ease';
+        item.style.opacity = '0';
+      }
+    });
+    infoPanel.style.opacity = '0';
+    setTimeout(() => {
+      if (selectedItem) {
+        selectedItem.style.transition = 'opacity 0.5s ease';
+        selectedItem.style.opacity = '0';
+      }
+      setTimeout(() => {
+        transOv.classList.add('fading');
+        setTimeout(() => { window.location.href = href; }, 560);
+      }, 500);
+    }, 400);
+  });
+
+  function handlePanelClick(event, panelId) {
+    closePanels();
+  }
+
+  function openPanel(id) {
+    const panel = document.getElementById(id);
+    if (panel.classList.contains('panel-open')) {
+      closePanels();
+      return;
+    }
+    smoothWrapper.classList.add('blurred-bg');
+    document.getElementById('overlay').classList.add('overlay-active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('panel-open'));
+    panel.classList.add('panel-open');
+    if (selectedItem) deselectItem(selectedItem);
+  }
+
+  function closePanels() {
+    smoothWrapper.classList.remove('blurred-bg');
+    document.getElementById('overlay').classList.remove('overlay-active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('panel-open'));
+  }
+
+  document.getElementById('overlay').onclick = closePanels;
+  </script>
+</body>
+</html>
