@@ -127,7 +127,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 20px;
-      width: 780px; /* 350 + 80 + 350 */
+      width: 780px;
     }
 
     .cv-col {
@@ -378,6 +378,7 @@
       opacity: 0.22;
     }
 
+    /* ── INFO PANEL ── */
     #info-panel {
       position: fixed;
       z-index: 500;
@@ -399,6 +400,7 @@
       font-weight: 300;
       white-space: normal;
       line-height: 1.8;
+      transition: color 0.2s ease;
     }
 
     #info-link {
@@ -406,7 +408,7 @@
       letter-spacing: 0.18em;
       color: #111;
       opacity: 0;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.3s ease, color 0.2s ease;
       text-decoration: none;
       pointer-events: all;
     }
@@ -451,9 +453,9 @@
     <div class="panel-infos-inner">
       <div class="infos-text-block">
         <div class="infos-bio">
-          <p>Étudiante en architecture. Mon approche s’appuie sur une réflexion sensible, où chaque nouveau projet devient une opportunité d'apprendre et perfectionner mes aptitudes</p>
-          <p>Depuis le début de mon parcours au baccalauréat, j’ai développé une méthodologie de travail qui combine la recherche et l'expérimentation. J’accorde une attention particulière à la compréhension du contexte bâti et les ressources du territoire, afin de proposer des réponses architecturales à la fois pertinentes et innovantes pour nos enjeux contemporains.</p>
-          <p>Ce portfolio rassemble une sélection de projets académiques, reflétant l’évolution de ma pensée. On y retrouve des explorations à différentes échelles, allant de l’objet architectural à des réflexions urbaines plus larges. Chaque projet témoigne de mon évolution en tant qu'architecte.</p>
+          <p>Étudiante en architecture. Mon approche s'appuie sur une réflexion sensible, où chaque nouveau projet devient une opportunité d'apprendre et perfectionner mes aptitudes</p>
+          <p>Depuis le début de mon parcours au baccalauréat, j'ai développé une méthodologie de travail qui combine la recherche et l'expérimentation. J'accorde une attention particulière à la compréhension du contexte bâti et les ressources du territoire, afin de proposer des réponses architecturales à la fois pertinentes et innovantes pour nos enjeux contemporains.</p>
+          <p>Ce portfolio rassemble une sélection de projets académiques, reflétant l'évolution de ma pensée. On y retrouve des explorations à différentes échelles, allant de l'objet architectural à des réflexions urbaines plus larges. Chaque projet témoigne de mon évolution en tant qu'architecte.</p>
         </div>
       </div>
       <div class="infos-photo">
@@ -888,11 +890,35 @@
     targetY = Math.max(0, Math.min(maxScroll(), targetY + dy));
   }, { passive: false });
 
+  // ── DÉTECTION DE CHEVAUCHEMENT INDÉPENDANTE ──
+  function isOverImage(el) {
+    const er = el.getBoundingClientRect();
+    if (er.width === 0 || er.height === 0) return false;
+    let hit = false;
+    document.querySelectorAll('.float-item').forEach(item => {
+      const ir = item.getBoundingClientRect();
+      if (
+        er.left < ir.right  &&
+        er.right > ir.left  &&
+        er.top  < ir.bottom &&
+        er.bottom > ir.top
+      ) hit = true;
+    });
+    return hit;
+  }
+
+  function updateInfoTextColor() {
+    if (!infoPanel.classList.contains('visible')) return;
+    infoTitle.style.color = isOverImage(infoTitle) ? '#ffffff' : '#111111';
+    infoLink.style.color  = isOverImage(infoLink)  ? '#ffffff' : '#111111';
+  }
+
   (function smoothLoop() {
     currentY += (targetY - currentY) * EASE;
     if (Math.abs(targetY - currentY) < 0.05) currentY = targetY;
     smoothContent.style.transform = `translateY(${-currentY}px)`;
     if (selectedItem) updateInfoPanel(selectedItem);
+    updateInfoTextColor();
     requestAnimationFrame(smoothLoop);
   })();
 
